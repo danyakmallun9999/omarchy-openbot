@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "danyakmallun.openbot",
   "name": "OpenBot Activity",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "danyakmallun",
   "license": "MIT",
   "description": "Live OpenBot agent activity in the Omarchy bar: a pill that shows which agent is working, how long it has been going, and when one is waiting on you, plus a panel with the current step, pending questions, and the turns that just finished.",

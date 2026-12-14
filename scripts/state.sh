@@ -65,7 +65,7 @@ SELECT json_object(
   'ok', 1,
   'v', 1,
   'now', (SELECT t FROM now),
-  'agents', COALESCE((
+  'agents', COALESCE(json((
     SELECT json_group_array(json_object(
       'turnId', a.turn_id,
       'agentId', a.agent_id,
@@ -87,8 +87,8 @@ SELECT json_object(
     FROM active a
     LEFT JOIN projection_agents ag ON ag.agent_id = a.agent_id
     LEFT JOIN last_note ln ON ln.turn_id = a.turn_id
-  ), json('[]')),
-  'questions', COALESCE((
+  )), json('[]')),
+  'questions', COALESCE(json((
     SELECT json_group_array(json_object(
       'turnId', p.turn_id,
       'requestId', p.request_id,
@@ -110,8 +110,8 @@ SELECT json_object(
     LEFT JOIN projection_turns pt ON pt.turn_id = p.turn_id
     LEFT JOIN projection_threads q ON q.thread_id = pt.thread_id
     LEFT JOIN projection_agents ag ON ag.agent_id = q.agent_id
-  ), json('[]')),
-  'waits', COALESCE((
+  )), json('[]')),
+  'waits', COALESCE(json((
     SELECT json_group_array(json_object(
       'agentId', w.agent_id,
       'name', COALESCE(json_extract(ag.agent_json,'$.name'), 'Agent'),
@@ -121,8 +121,8 @@ SELECT json_object(
     FROM agent_waits w
     LEFT JOIN projection_agents ag ON ag.agent_id = w.agent_id
     WHERE w.woken_at IS NULL
-  ), json('[]')),
-  'recent', COALESCE((
+  )), json('[]')),
+  'recent', COALESCE(json((
     SELECT json_group_array(json_object(
       'turnId', r.turn_id,
       'name', COALESCE(json_extract(ag.agent_json,'$.name'), th.title, 'Agent'),
@@ -136,7 +136,7 @@ SELECT json_object(
     FROM recent r
     JOIN projection_threads th ON th.thread_id = r.thread_id
     LEFT JOIN projection_agents ag ON ag.agent_id = th.agent_id
-  ), json('[]')),
+  )), json('[]')),
   'counts', json_object(
     'running', (SELECT COUNT(*) FROM active),
     'questions', (SELECT COUNT(*) FROM pending),

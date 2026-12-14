@@ -79,6 +79,9 @@ useful for custom OpenBot installs.
   interaction hints.
 - **Avatars:** each agent is drawn with its OpenBot hue and bot eyes, or its uploaded
   avatar image when one is set.
+- **Stale reads:** a failed database read keeps the last snapshot for a short grace
+  period; after 30 seconds the pill switches to offline instead of animating forever
+  on old data.
 
 ## Shortcuts & Controls
 

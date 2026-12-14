@@ -71,7 +71,7 @@ BarWidget {
 
   readonly property string tooltipText: {
     var tick = status.clockSec
-    var lines = Model.tooltipLines(status.snapshot, status.stalledAfterSec)
+    var lines = Model.tooltipLines(status.snapshot, status.stalledAfterSec, status.doneFlashSec)
     if (status.failed) lines.push("· " + status.failure)
     if (root.phaseName === "offline") lines = ["OpenBot · not running", "Start OpenBot to see agent activity"]
     return lines.join("\n")
@@ -181,7 +181,7 @@ BarWidget {
           seed: root.primaryAgent ? root.primaryAgent.seed : ""
           hue: root.primaryAgent ? root.primaryAgent.hue : null
           avatarColor: root.primaryAgent ? root.primaryAgent.avatarColor : root.glyphColor
-          spinning: true
+          spinning: root.primaryAgent ? !root.primaryAgent.stalled : false
         }
 
         // State glyph when idle, questioning, or offline

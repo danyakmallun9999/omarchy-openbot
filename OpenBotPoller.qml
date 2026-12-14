@@ -74,6 +74,9 @@ Item {
     // Depend on clockSec so the binding re-runs every second.
     var tick = clockSec
     if (!ok) return "offline"
+    // A failed read keeps the last snapshot for a short grace period, but
+    // past 30s it must go offline instead of spinning forever on stale data.
+    if (failed && fetchedAtMs > 0 && secondsSinceRead > 30) return "offline"
     if (questionCount > 0) return "question"
     if (running > 0) {
       var stalled = true
@@ -127,7 +130,7 @@ Item {
     onRunningChanged: if (running) root.loading = true
     onExited: function(exitCode) {
       root.loading = false
-      if (exitCode !== 0 && root.snapshot === null) {
+      if (exitCode !== 0) {
         root.failed = true
         root.failure = "poll exited " + exitCode
       }

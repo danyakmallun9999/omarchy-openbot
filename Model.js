@@ -5,9 +5,6 @@
 // Every string here is rendered with Text.PlainText, so markup in an agent's
 // own wording is shown literally instead of being interpreted.
 
-var SPINNER = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"]
-
-
 var HUE_COLORS = {
   0: "#ea4335",
   30: "#f97316",
@@ -58,7 +55,18 @@ function asObject(value) {
 }
 
 function asArray(value) {
-  return Array.isArray(value) ? value : []
+  if (Array.isArray(value)) return value
+  // Older snapshots embed arrays as JSON text; accept both shapes so a
+  // format change on the script side cannot blank the widget.
+  if (typeof value === "string" && value.trim().charAt(0) === "[") {
+    try {
+      var parsed = JSON.parse(value)
+      return Array.isArray(parsed) ? parsed : []
+    } catch (e) {
+      return []
+    }
+  }
+  return []
 }
 
 function text(value, fallback) {
@@ -155,8 +163,7 @@ function normalizeAgent(raw, stalledAfterSec) {
     quietText: ago(a.quiet),
     stalled: num(a.quiet, 0) >= num(stalledAfterSec, 240),
     state: agentState(a, stalledAfterSec),
-    activity: plain(a.activity, 140),
-    activityFull: plain(a.activity, 420)
+    activity: plain(a.activity, 140)
   }
 }
 
@@ -194,7 +201,7 @@ function normalizeWait(raw) {
 
 function normalizeRecent(raw) {
   var r = asObject(raw)
-  var failed = text(r.status) === "failed"
+  var failed = text(r.status) === "failed" || text(r.status) === "interrupted"
   return {
     turnId: text(r.turnId),
     name: text(r.name, "Agent"),
@@ -268,7 +275,7 @@ function countStalled(agents) {
 }
 
 // Polished 1-3 line tooltip with clear context and actionable hints.
-function tooltipLines(snapshot, stalledAfterSec) {
+function tooltipLines(snapshot, stalledAfterSec, doneFlashSec) {
   var s = asObject(snapshot)
   var lines = []
   var agents = asArray(s.agents)
@@ -320,7 +327,7 @@ function tooltipLines(snapshot, stalledAfterSec) {
   }
 
   // 4. Recently finished turn (within doneFlash window)
-  if (recent.length > 0 && num(recent[0].age, 999) <= 15) {
+  if (recent.length > 0 && num(recent[0].age, 999) <= num(doneFlashSec, 15)) {
     var r0 = recent[0]
     var outcome = r0.failed ? "failed" : "finished"
     lines.push("OpenBot · " + r0.name + " " + outcome + " (" + r0.ageText + ")")
@@ -332,19 +339,6 @@ function tooltipLines(snapshot, stalledAfterSec) {
   lines.push("OpenBot · Standby (no active agents)")
   lines.push("Click: open panel · Right click: refresh")
   return lines
-}
-
-function phase(snapshot, doneFlashSec) {
-  var s = asObject(snapshot)
-  if (!s.ok) return "offline"
-  if (num(s.questionCount, 0) > 0) return "question"
-  if (num(s.running, 0) > 0) return asArray(s.agents)[0].stalled === true ? "stalled" : "working"
-  if (num(s.waitCount, 0) > 0) return "waiting"
-  var recent = asArray(s.recent)
-  if (recent.length > 0 && num(recent[0].age, 9999) <= num(doneFlashSec, 12)) {
-    return recent[0].failed ? "failed" : "done"
-  }
-  return "idle"
 }
 
 function phaseGlyph(name) {
@@ -377,20 +371,5 @@ function headline(snapshot, limit) {
     if (recent.length > 1) return recent.length + " finished"
     return plain(recent[0].name, max)
   }
-  return ""
-}
-
-function trailing(snapshot, phaseName) {
-  var s = asObject(snapshot)
-  if (phaseName === "question") return "needs you"
-  if (phaseName === "working" || phaseName === "stalled") {
-    var agents = asArray(s.agents)
-    if (agents.length === 0) return ""
-    return agents[0].stalled ? agents[0].quietText : agents[0].elapsedText
-  }
-  if (phaseName === "waiting") return "waiting"
-  if (phaseName === "done") return "done"
-  if (phaseName === "failed") return "failed"
-  if (phaseName === "offline") return "offline"
   return ""
 }

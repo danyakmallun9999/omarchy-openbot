@@ -156,6 +156,7 @@ Panel {
   component QuestionCard: Rectangle {
     id: card
     required property var entry
+    required property var stateRef
     required property color foreground
     required property color urgent
     required property string fontFamily
@@ -202,7 +203,10 @@ Panel {
 
         Text {
           textFormat: Text.PlainText
-          text: card.entry.ageText
+          text: {
+            var tick = card.stateRef ? card.stateRef.clockSec : 0
+            return card.stateRef ? Model.ago(card.stateRef.liveAge(card.entry)) : card.entry.ageText
+          }
           color: Util.alpha(card.urgent, 0.7)
           font.family: card.fontFamily
           font.pixelSize: Style.font.caption
@@ -338,6 +342,7 @@ Panel {
             delegate: QuestionCard {
               required property var modelData
               entry: modelData
+              stateRef: root.source
               foreground: root.foreground
               urgent: root.urgent
               fontFamily: root.fontFamily
@@ -376,7 +381,11 @@ Panel {
               }
               Text {
                 textFormat: Text.PlainText
-                text: modelData.name + " · " + (modelData.note !== "" ? modelData.note : "on a teammate") + " · " + modelData.ageText
+                text: {
+                  var tick = root.source ? root.source.clockSec : 0
+                  var age = root.source ? Model.ago(root.source.liveAge(modelData)) : modelData.ageText
+                  return modelData.name + " · " + (modelData.note !== "" ? modelData.note : "on a teammate") + " · " + age
+                }
                 color: root.foreground
                 font.family: root.fontFamily
                 font.pixelSize: Style.font.bodySmall
@@ -420,7 +429,10 @@ Panel {
               }
               Text {
                 textFormat: Text.PlainText
-                text: modelData.ageText
+                text: {
+                  var tick = root.source ? root.source.clockSec : 0
+                  return root.source ? Model.ago(root.source.liveAge(modelData)) : modelData.ageText
+                }
                 color: root.dim
                 font.family: root.fontFamily
                 font.pixelSize: Style.font.caption
